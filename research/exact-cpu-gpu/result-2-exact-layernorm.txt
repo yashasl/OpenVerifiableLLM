@@ -1,0 +1,77 @@
+PyTorch 2.14.0+cu132; GPU NVIDIA GeForce RTX 3050 6GB Laptop GPU
+CPU threads: 4; exact LayerNorm: True
+Model 23,132,160 parameters; batch 2 x 512 tokens
+
+  CPU step done in 44.3 s
+  GPU step done in 0.6 s
+  GPU again step done in 0.2 s
+
+GPU run twice, same bits: True
+
+Forward pass, CPU vs GPU, in the order the layers run:
+  layer                            equal   % values different  biggest diff
+  transformer.wte                  True                 0.00%     0.000e+00
+  transformer.wpe                  True                 0.00%     0.000e+00
+  transformer.h.0.ln_1             True                 0.00%     0.000e+00
+  transformer.h.0.attn.c_attn      False                0.02%     7.812e-03
+  transformer.h.0.attn.attn_dropout False               50.10%     1.671e-03
+  transformer.h.0.attn.c_proj      False                5.72%     9.766e-04
+  transformer.h.0.ln_2             False               67.74%     1.258e-02
+  transformer.h.0.mlp.0            False               11.17%     7.812e-03
+  transformer.h.0.mlp.1            False                9.96%     1.562e-02
+  transformer.h.0.mlp.2            False                9.96%     1.562e-02
+  transformer.h.0.mlp.3            False               23.54%     3.906e-03
+  transformer.h.1.ln_1             False               77.01%     2.499e-02
+  transformer.h.1.attn.c_attn      False               34.25%     7.812e-03
+  transformer.h.1.attn.attn_dropout False               50.10%     1.853e-03
+  transformer.h.1.attn.c_proj      False               37.51%     1.953e-03
+  transformer.h.1.ln_2             False               99.98%     2.270e-02
+  transformer.h.1.mlp.0            False               48.78%     7.812e-03
+  transformer.h.1.mlp.1            False               42.74%     1.562e-02
+  transformer.h.1.mlp.2            False               42.74%     1.562e-02
+  transformer.h.1.mlp.3            False               60.65%     3.906e-03
+  transformer.h.2.ln_1             False              100.00%     2.365e-02
+  transformer.h.2.attn.c_attn      False               62.31%     8.789e-03
+  transformer.h.2.attn.attn_dropout False               50.10%     1.959e-03
+  transformer.h.2.attn.c_proj      False               41.65%     1.953e-03
+  transformer.h.2.ln_2             False              100.00%     2.600e-02
+  transformer.h.2.mlp.0            False               61.84%     9.033e-03
+  transformer.h.2.mlp.1            False               54.35%     1.562e-02
+  transformer.h.2.mlp.2            False               54.35%     1.562e-02
+  transformer.h.2.mlp.3            False               68.45%     4.395e-03
+  transformer.h.3.ln_1             False              100.00%     2.250e-02
+  transformer.h.3.attn.c_attn      False               66.73%     1.172e-02
+  transformer.h.3.attn.attn_dropout False               50.10%     1.329e-03
+  transformer.h.3.attn.c_proj      False               43.09%     2.930e-03
+  transformer.h.3.ln_2             False              100.00%     2.135e-02
+  transformer.h.3.mlp.0            False               66.06%     1.172e-02
+  transformer.h.3.mlp.1            False               58.08%     1.562e-02
+  transformer.h.3.mlp.2            False               58.08%     1.562e-02
+  transformer.h.3.mlp.3            False               71.18%     4.883e-03
+  transformer.h.4.ln_1             False              100.00%     2.452e-02
+  transformer.h.4.attn.c_attn      False               68.78%     1.172e-02
+  transformer.h.4.attn.attn_dropout False               50.10%     2.332e-03
+  transformer.h.4.attn.c_proj      False               43.91%     3.906e-03
+  transformer.h.4.ln_2             False              100.00%     2.425e-02
+  transformer.h.4.mlp.0            False               68.54%     1.172e-02
+  transformer.h.4.mlp.1            False               60.61%     1.562e-02
+  transformer.h.4.mlp.2            False               60.61%     1.562e-02
+  transformer.h.4.mlp.3            False               72.30%     5.859e-03
+  transformer.h.5.ln_1             False              100.00%     2.701e-02
+  transformer.h.5.attn.c_attn      False               70.08%     1.172e-02
+  transformer.h.5.attn.attn_dropout False               50.10%     1.758e-03
+  transformer.h.5.attn.c_proj      False               44.94%     3.906e-03
+  transformer.h.5.ln_2             False              100.00%     2.612e-02
+  transformer.h.5.mlp.0            False               70.12%     1.562e-02
+  transformer.h.5.mlp.1            False               62.09%     1.562e-02
+  transformer.h.5.mlp.2            False               62.09%     1.562e-02
+  transformer.h.5.mlp.3            False               74.03%     4.883e-03
+  transformer.ln_f                 False              100.00%     2.782e-02
+  lm_head                          False               70.80%     1.562e-02
+
+First layer that differs: transformer.h.0.attn.c_attn
+
+Loss: CPU 10.460312843, GPU 10.460347176, equal: False
+Gradients equal: 0 of 76 tensors
+Weights equal after the step: 0 of 76 tensors
+Embedding weights after the step: CPU 07ec46226281, GPU 4c15fbb9bd41

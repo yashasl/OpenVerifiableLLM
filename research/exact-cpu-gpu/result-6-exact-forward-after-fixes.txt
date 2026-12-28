@@ -1,0 +1,78 @@
+PyTorch 2.14.0+cu132; GPU NVIDIA GeForce RTX 3050 6GB Laptop GPU
+CPU threads: 4; exact LayerNorm: True; exact forward: True
+Model 23,132,160 parameters; batch 2 x 512 tokens
+
+  CPU step done in 6.9 s
+  GPU step done in 6.6 s
+  GPU again step done in 9.5 s
+
+GPU run twice, same bits: True
+
+Forward pass, CPU vs GPU, in the order the layers run:
+  layer                            equal   % values different  biggest diff
+  transformer.wte                  True                 0.00%     0.000e+00
+  transformer.wpe                  True                 0.00%     0.000e+00
+  transformer.h.0.ln_1             True                 0.00%     0.000e+00
+  transformer.h.0.attn.c_attn      True                 0.00%     0.000e+00
+  transformer.h.0.attn.attn_dropout True                 0.00%     0.000e+00
+  transformer.h.0.attn.c_proj      True                 0.00%     0.000e+00
+  transformer.h.0.ln_2             True                 0.00%     0.000e+00
+  transformer.h.0.mlp.0            True                 0.00%     0.000e+00
+  transformer.h.0.mlp.1            True                 0.00%     0.000e+00
+  transformer.h.0.mlp.2            True                 0.00%     0.000e+00
+  transformer.h.0.mlp.3            True                 0.00%     0.000e+00
+  transformer.h.1.ln_1             True                 0.00%     0.000e+00
+  transformer.h.1.attn.c_attn      True                 0.00%     0.000e+00
+  transformer.h.1.attn.attn_dropout True                 0.00%     0.000e+00
+  transformer.h.1.attn.c_proj      True                 0.00%     0.000e+00
+  transformer.h.1.ln_2             True                 0.00%     0.000e+00
+  transformer.h.1.mlp.0            True                 0.00%     0.000e+00
+  transformer.h.1.mlp.1            True                 0.00%     0.000e+00
+  transformer.h.1.mlp.2            True                 0.00%     0.000e+00
+  transformer.h.1.mlp.3            True                 0.00%     0.000e+00
+  transformer.h.2.ln_1             True                 0.00%     0.000e+00
+  transformer.h.2.attn.c_attn      True                 0.00%     0.000e+00
+  transformer.h.2.attn.attn_dropout True                 0.00%     0.000e+00
+  transformer.h.2.attn.c_proj      True                 0.00%     0.000e+00
+  transformer.h.2.ln_2             True                 0.00%     0.000e+00
+  transformer.h.2.mlp.0            True                 0.00%     0.000e+00
+  transformer.h.2.mlp.1            True                 0.00%     0.000e+00
+  transformer.h.2.mlp.2            True                 0.00%     0.000e+00
+  transformer.h.2.mlp.3            True                 0.00%     0.000e+00
+  transformer.h.3.ln_1             True                 0.00%     0.000e+00
+  transformer.h.3.attn.c_attn      True                 0.00%     0.000e+00
+  transformer.h.3.attn.attn_dropout True                 0.00%     0.000e+00
+  transformer.h.3.attn.c_proj      True                 0.00%     0.000e+00
+  transformer.h.3.ln_2             True                 0.00%     0.000e+00
+  transformer.h.3.mlp.0            True                 0.00%     0.000e+00
+  transformer.h.3.mlp.1            True                 0.00%     0.000e+00
+  transformer.h.3.mlp.2            True                 0.00%     0.000e+00
+  transformer.h.3.mlp.3            True                 0.00%     0.000e+00
+  transformer.h.4.ln_1             True                 0.00%     0.000e+00
+  transformer.h.4.attn.c_attn      True                 0.00%     0.000e+00
+  transformer.h.4.attn.attn_dropout True                 0.00%     0.000e+00
+  transformer.h.4.attn.c_proj      True                 0.00%     0.000e+00
+  transformer.h.4.ln_2             True                 0.00%     0.000e+00
+  transformer.h.4.mlp.0            True                 0.00%     0.000e+00
+  transformer.h.4.mlp.1            True                 0.00%     0.000e+00
+  transformer.h.4.mlp.2            True                 0.00%     0.000e+00
+  transformer.h.4.mlp.3            True                 0.00%     0.000e+00
+  transformer.h.5.ln_1             True                 0.00%     0.000e+00
+  transformer.h.5.attn.c_attn      True                 0.00%     0.000e+00
+  transformer.h.5.attn.attn_dropout True                 0.00%     0.000e+00
+  transformer.h.5.attn.c_proj      True                 0.00%     0.000e+00
+  transformer.h.5.ln_2             True                 0.00%     0.000e+00
+  transformer.h.5.mlp.0            True                 0.00%     0.000e+00
+  transformer.h.5.mlp.1            True                 0.00%     0.000e+00
+  transformer.h.5.mlp.2            True                 0.00%     0.000e+00
+  transformer.h.5.mlp.3            True                 0.00%     0.000e+00
+  transformer.ln_f                 True                 0.00%     0.000e+00
+  lm_head                          True                 0.00%     0.000e+00
+
+First layer that differs: None
+
+Loss: CPU 10.460330963, GPU 10.460330963, equal: True
+Gradients equal: 0 of 76 tensors
+Weights equal after the step: 1 of 76 tensors
+Rounding checks: 437,259,264 values, 0 not proven
+Embedding weights after the step: CPU 69a21cfb6407, GPU 92fa8d46ba66

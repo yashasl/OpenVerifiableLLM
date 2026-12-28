@@ -1,0 +1,14 @@
+PyTorch 2.14.0+cu132; GPU NVIDIA GeForce RTX 3050 6GB Laptop GPU
+
+LayerNorm (float32 input, as in the model's residual stream)
+  PyTorch, CPU vs GPU          output: 46.8% differ, grad 0: 69.9% differ, grad 1: 88.8% differ, grad 2: 87.8% differ
+  exact, CPU vs GPU            output: equal, grad 0: equal, grad 1: equal, grad 2: equal
+  exact vs float64 reference: largest relative error 1.7e-07 (float32 precision is 6e-08)
+
+GELU (bfloat16 input and gradient, as under bfloat16 autocast)
+  PyTorch, CPU vs GPU          output: 0.4% differ, grad 0: 0.1% differ
+  exact, CPU vs GPU            output: equal, grad 0: equal
+  exact vs float64 reference: largest relative error 2.9e-03 (bfloat16 precision is 4e-03)
+
+Rounding checks: 6,291,456 values, 0 not proven
+All exact gradients equal on CPU and GPU: True

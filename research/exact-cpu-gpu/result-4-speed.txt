@@ -1,0 +1,3 @@
+GPU NVIDIA GeForce RTX 3050 6GB Laptop GPU, batch 2 x 512, average of 5 runs after a warm-up
+Forward pass + loss, normal:     18.9 ms
+Forward pass + loss, exact:    1402.8 ms  (74x slower)
