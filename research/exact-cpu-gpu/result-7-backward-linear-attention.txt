@@ -1,0 +1,23 @@
+PyTorch 2.14.0+cu132; GPU NVIDIA GeForce RTX 3050 6GB Laptop GPU
+Linear (c_attn, 384 -> 1152): bfloat16 matmul under autocast
+  PyTorch, CPU vs GPU    output 0.02% differ, grad x 0.07% differ, grad weight 0.05% differ, grad bias equal
+  exact, CPU vs GPU      output equal, grad x equal, grad weight equal, grad bias equal
+  exact vs float64 reference: largest relative error 3.1e-03 (bfloat16 precision is 4e-03)
+  roundings not proven: 0
+Linear (lm_head, 384 -> 32000, no bias): bfloat16 matmul under autocast
+  PyTorch, CPU vs GPU    output 0.02% differ, grad x 65.01% differ, grad weight 0.06% differ
+  exact, CPU vs GPU      output equal, grad x equal, grad weight equal
+  exact vs float64 reference: largest relative error 3.4e-03 (bfloat16 precision is 4e-03)
+  roundings not proven: 0
+Attention matmul (q @ k.T, per head): bfloat16
+  PyTorch, CPU vs GPU    output 0.00% differ, grad q 0.03% differ, grad k 0.02% differ
+  exact, CPU vs GPU      output equal, grad q equal, grad k equal
+  exact vs float64 reference: largest relative error 2.8e-03 (bfloat16 precision is 4e-03)
+  roundings not proven: 0
+Attention matmul (att @ v, per head): bfloat16
+  PyTorch, CPU vs GPU    output 0.03% differ, grad att 0.00% differ, grad v 0.02% differ
+  exact, CPU vs GPU      output equal, grad att equal, grad v equal
+  exact vs float64 reference: largest relative error 2.8e-03 (bfloat16 precision is 4e-03)
+  roundings not proven: 0
+Rounding checks: 110,659,840 values, 0 not proven (6 rounded from their exact value because the float64 bound wasn't enough)
+Exact version equal on CPU and GPU: linear True, lm_head True, attention True, attention_v True
