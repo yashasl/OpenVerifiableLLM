@@ -1,0 +1,25 @@
+PyTorch 2.14.0+cu132; GPU NVIDIA GeForce RTX 3050 6GB Laptop GPU
+Softmax (causal attention scores): bfloat16 in, float32 out
+  PyTorch, CPU vs GPU    output 32.12% differ, grad x 0.00% differ
+  exact, CPU vs GPU      output equal, grad x equal
+  exact vs float64 reference: largest relative error 1.8e-03 (float32 output, 6e-08; the gradient is bfloat16, 4e-03)
+  roundings not proven: 0
+Cross-entropy loss with mask (as ovl.step): bfloat16 logits, float32 loss
+  PyTorch, CPU vs GPU    loss 100.00% differ, grad logits 0.01% differ
+  exact, CPU vs GPU      loss equal, grad logits equal
+  exact vs float64 reference: largest relative error 3.3e-03 (float32 loss, 6e-08; the gradient is bfloat16, 4e-03)
+  roundings not proven: 0
+Embedding (token ids with repeats): float32
+  PyTorch, CPU vs GPU    output equal, grad weight 0.03% differ
+  exact, CPU vs GPU      output equal, grad weight equal
+  exact vs float64 reference: largest relative error 4.1e-08 (float32 precision is 6e-08)
+  roundings not proven: 0
+Rounding checks: 96,405,504 values, 0 not proven (0 rounded from their exact value because the float64 bound wasn't enough)
+Exact version equal on CPU and GPU: softmax True, loss True, embedding True
+
+Whole model, one training step with every exact operation (python first_difference.py --exact-forward), PyTorch's own AdamW:
+  First layer that differs: None
+  Loss: CPU 10.460330963, GPU 10.460330963, equal: True
+  Gradients equal: 76 of 76 tensors
+  Weights equal after the step: 11 of 76 tensors
+  Rounding checks: 672,071,424 values, 0 not proven

@@ -15,13 +15,13 @@ residual stream, bfloat16 for Linear, attention matmuls and GELU, float32 for so
 
 - PyTorch 2.14.0+cu132 (`pip install "torch==2.14.0+cu132" --index-url https://download.pytorch.org/whl/cu132`), numpy, Python 3.12
 - CPU: AMD Ryzen 5 7235HS (4 threads used); GPU: NVIDIA GeForce RTX 3050 6GB Laptop GPU, driver 620.85.02; Linux
-- OpenVerifiableLLM at commit `a60674b` for `result-1` to `result-4`; the same `simple/` code for `result-5` to `result-7`
+- OpenVerifiableLLM at commit `a60674b` for `result-1` to `result-4`; the same `simple/` code for `result-5` to `result-8`
 
 ## Files
 
 | File | What it does |
 | --- | --- |
-| `exact_ops.py` | The exact operations: fixed-order sums, exact division and square root, float64 compute with a rounding check (and an exact-fraction fallback for sums of products), and exact backward passes. Results so far are posted for LayerNorm, GELU, Linear and attention; the softmax, loss, embedding and AdamW code is in the file but its results are not posted yet |
+| `exact_ops.py` | The exact operations: fixed-order sums, exact division and square root, float64 compute with a rounding check (and an exact-fraction fallback for sums of products), and exact backward passes. Results so far are posted for every forward and backward operation; the AdamW code is in the file but its results are not posted yet |
 | `first_difference.py` | One training step of the real model on CPU and GPU; prints every layer's output comparison, the loss, gradients and weights. `--exact-layernorm` or `--exact-forward` swap in the exact operations |
 | `test_backward.py` | Each operation's gradients on their own, CPU vs GPU, PyTorch vs exact, and against a float64 reference; pass operation names to run only some |
 | `speed.py` | GPU time of the forward pass and loss, normal vs exact |
@@ -40,6 +40,7 @@ python first_difference.py --exact-forward   # result-3 (before the GELU fix), r
 python speed.py                              # result-4
 python test_backward.py layernorm gelu       # result-5 (made with the 28 Dec version, commit 3eddf79)
 python test_backward.py linear lm_head attention attention_v  # result-7
+python test_backward.py softmax loss embedding  # result-8 (with first_difference.py --exact-forward)
 ```
 
 `first_difference.py` and `speed.py` find the checkout this folder is in; pass another
