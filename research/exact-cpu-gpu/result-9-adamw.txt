@@ -1,0 +1,7 @@
+PyTorch 2.14.0+cu132; GPU NVIDIA GeForce RTX 3050 6GB Laptop GPU
+AdamW: 3 steps on a float32 (1152, 384) parameter, settings of ovl.optimizer
+  PyTorch, CPU vs GPU    weights 0.03% differ, exp_avg equal, exp_avg_sq 29.90% differ
+  exact, CPU vs GPU      weights equal, exp_avg equal, exp_avg_sq equal
+  exact vs float64 PyTorch AdamW: largest relative error 1.5e-07 (float32 precision is 6e-08)
+Rounding checks: 0 values, 0 not proven (0 rounded from their exact value because the float64 bound wasn't enough)
+Exact version equal on CPU and GPU: adamw True

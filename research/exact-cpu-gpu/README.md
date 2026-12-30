@@ -15,15 +15,16 @@ residual stream, bfloat16 for Linear, attention matmuls and GELU, float32 for so
 
 - PyTorch 2.14.0+cu132 (`pip install "torch==2.14.0+cu132" --index-url https://download.pytorch.org/whl/cu132`), numpy, Python 3.12
 - CPU: AMD Ryzen 5 7235HS (4 threads used); GPU: NVIDIA GeForce RTX 3050 6GB Laptop GPU, driver 620.85.02; Linux
-- OpenVerifiableLLM at commit `a60674b` for `result-1` to `result-4`; the same `simple/` code for `result-5` to `result-8`
+- OpenVerifiableLLM at commit `a60674b` for `result-1` to `result-4`; the same `simple/` code for `result-5` to `result-10`
 
 ## Files
 
 | File | What it does |
 | --- | --- |
-| `exact_ops.py` | The exact operations: fixed-order sums, exact division and square root, float64 compute with a rounding check (and an exact-fraction fallback for sums of products), and exact backward passes. Results so far are posted for every forward and backward operation; the AdamW code is in the file but its results are not posted yet |
+| `exact_ops.py` | The exact operations: fixed-order sums, exact division and square root, float64 compute with a rounding check (and an exact-fraction fallback for sums of products), exact backward passes, and `ExactAdamW`, the optimizer. Results are posted for every operation and for AdamW |
 | `first_difference.py` | One training step of the real model on CPU and GPU; prints every layer's output comparison, the loss, gradients and weights. `--exact-layernorm` or `--exact-forward` swap in the exact operations |
 | `test_backward.py` | Each operation's gradients on their own, CPU vs GPU, PyTorch vs exact, and against a float64 reference; pass operation names to run only some |
+| `full_step.py` | Several full training steps of the real model (exact operations, exact loss and `ExactAdamW`) on CPU and GPU, comparing the project's `ovl.state_digest` after each step; `--pytorch` runs the project's own code for comparison |
 | `speed.py` | GPU time of the forward pass and loss, normal vs exact |
 | `cpu_vs_gpu.py` | The basic effect: a float32 matmul differs on CPU and GPU, an integer-valued one does not |
 | `result-*.txt` | The output of each run, as posted in #534 |
@@ -41,9 +42,11 @@ python speed.py                              # result-4
 python test_backward.py layernorm gelu       # result-5 (made with the 28 Dec version, commit 3eddf79)
 python test_backward.py linear lm_head attention attention_v  # result-7
 python test_backward.py softmax loss embedding  # result-8 (with first_difference.py --exact-forward)
+python test_backward.py adamw                # result-9
+python full_step.py --steps=10               # result-10, then: python full_step.py --steps=10 --pytorch
 ```
 
-`first_difference.py` and `speed.py` find the checkout this folder is in; pass another
+`first_difference.py`, `full_step.py` and `speed.py` find the checkout this folder is in; pass another
 OpenVerifiableLLM path as an argument to use that one.
 
 ## Rounding check
