@@ -205,10 +205,29 @@ def check_adamw():
     return ok
 
 
+def check_zero_sign():
+    """A dot product whose products are all -0 (here +0 times negative weights) sums to -0 or +0
+    depending on the float64 matmul kernel (found by darshith2527-sketch on an Apple M5). The exact
+    versions define an exact zero sum as +0, for every K, on every device."""
+    print("Zero sign: all-negative-zero dot products, K = 1 to 384, matmul and Linear (with a -0 bias)")
+    ok = True
+    for k in (1, 2, 4, 64, 384):
+        a = torch.zeros(4, k, dtype=torch.bfloat16)
+        w = -torch.ones(6, k, dtype=torch.bfloat16)
+        bias = -torch.zeros(6, dtype=torch.bfloat16)
+        for dev in ("cpu", "cuda"):
+            outs = [exact_ops.exact_matmul(a.to(dev), w.T.to(dev), torch.bfloat16),
+                    exact_ops._ExactLinearFn.apply(a.to(dev), w.to(dev), None),
+                    exact_ops._ExactLinearFn.apply(a.to(dev), w.to(dev), bias.to(dev))]
+            ok &= all(not torch.signbit(o).any().item() for o in outs)
+    print(f"  exact, every result is +0 on CPU and GPU: {ok}")
+    return ok
+
+
 CHECKS = {"layernorm": check_layernorm, "gelu": check_gelu, "linear": check_linear,
           "lm_head": check_lm_head, "attention": check_attention_matmul,
           "attention_v": check_attention_values, "softmax": check_softmax, "loss": check_cross_entropy,
-          "embedding": check_embedding, "adamw": check_adamw}
+          "embedding": check_embedding, "adamw": check_adamw, "zero_sign": check_zero_sign}
 
 if __name__ == "__main__":
     names = sys.argv[1:] or list(CHECKS)

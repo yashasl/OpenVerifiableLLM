@@ -234,7 +234,7 @@ def exact_matmul(a, b, out_dtype):
     is within (K + 1) * 2**-53 * sum(|a| * |b|) of the true sum, in any order.
     """
     a, b = a.double(), b.double()
-    r = a @ b
+    r = a @ b + 0.0  # an exact zero sum is +0: the sign of a float64 matmul's zero depends on its kernel
     k = a.shape[-1]
     abs_sum = a.abs() @ b.abs()
     bound = (k + 1) * 2.0 ** -52 * abs_sum
@@ -291,6 +291,7 @@ class _ExactLinearFn(torch.autograd.Function):
             # The bias addition is exact too if it is a multiple of the same lowest bit.
             low = _lowest_bit_exponent(x64, -1) + _lowest_bit_exponent(w64.T, -2)
             proven = proven & (bound_sum < torch.exp2(torch.minimum(low, _lowest_bit_exponent(b.unsqueeze(0), 0)) + 53))
+        r = r + 0.0  # an exact zero sum is +0, as in exact_matmul
         bound = (x.shape[-1] + 2) * 2.0 ** -52 * bound_sum
 
         def exact(idx):  # idx rows: (batch..., token, out feature)

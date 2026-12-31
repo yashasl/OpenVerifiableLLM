@@ -1,0 +1,11 @@
+PyTorch 2.14.0+cu132; GPU NVIDIA GeForce RTX 3050 6GB Laptop GPU
+Zero sign: all-negative-zero dot products, K = 1 to 384, matmul and Linear (with a -0 bias)
+  exact, every result is +0 on CPU and GPU: True
+Rounding checks: 720 values, 0 not proven (0 rounded from their exact value because the float64 bound wasn't enough)
+Exact version equal on CPU and GPU: zero_sign True
+
+After this change, python full_step.py --steps=10 prints the same loss and state_digest for all 10 steps as result-10:
+     1  10.460156441  10.460156441  True        a11cd30c7193b502    a11cd30c7193b502    True
+    10  10.472268105  10.472268105  True        86718d682689848b    86718d682689848b    True
+state_digest equal after 10 of 10 steps
+Rounding checks: 4,480,476,160 values, 0 not proven
