@@ -1,0 +1,19 @@
+Start: release/ckpt-00000.pt, model_digest 2b167bcb407f94ac (the release chain entry 0)
+PyTorch 2.14.0+cu132; GPU NVIDIA GeForce RTX 3050 6GB Laptop GPU; CPU threads 4
+Exact operations and ExactAdamW; 10 steps of batch 2 x 512 tokens
+  CPU: 10 steps in 124.5 s
+  GPU: 10 steps in 42.3 s
+Step 1 gradients equal: 76 of 76 tensors
+  step      loss CPU      loss GPU  loss equal  state_digest CPU    state_digest GPU    equal
+     1  10.460156441  10.460156441  True        a11cd30c7193b502    a11cd30c7193b502    True
+     2  10.442483902  10.442483902  True        ff6c2de25cc05b85    ff6c2de25cc05b85    True
+     3  10.479955673  10.479955673  True        355ab9ba0fec177b    355ab9ba0fec177b    True
+     4  10.450374603  10.450374603  True        71a8fae1f3cd0ee8    71a8fae1f3cd0ee8    True
+     5  10.442374229  10.442374229  True        1a12dd7b8825d75a    1a12dd7b8825d75a    True
+     6  10.466217995  10.466217995  True        4521faea6dfe96fe    4521faea6dfe96fe    True
+     7  10.441626549  10.441626549  True        4b3ba9ae08b23a4c    4b3ba9ae08b23a4c    True
+     8  10.443397522  10.443397522  True        6cfd286f15ce2db8    6cfd286f15ce2db8    True
+     9  10.462552071  10.462552071  True        f34ac5bd2df63323    f34ac5bd2df63323    True
+    10  10.472268105  10.472268105  True        86718d682689848b    86718d682689848b    True
+state_digest equal after 10 of 10 steps
+Rounding checks: 4,480,476,160 values, 0 not proven

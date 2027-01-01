@@ -15,7 +15,7 @@ residual stream, bfloat16 for Linear, attention matmuls and GELU, float32 for so
 
 - PyTorch 2.14.0+cu132 (`pip install "torch==2.14.0+cu132" --index-url https://download.pytorch.org/whl/cu132`), numpy, Python 3.12
 - CPU: AMD Ryzen 5 7235HS (4 threads used); GPU: NVIDIA GeForce RTX 3050 6GB Laptop GPU, driver 620.85.02; Linux
-- OpenVerifiableLLM at commit `a60674b` for `result-1` to `result-4`; the same `simple/` code for `result-5` to `result-11`
+- OpenVerifiableLLM at commit `a60674b` for `result-1` to `result-4`; the same `simple/` code for `result-5` to `result-12`
 
 ## Files
 
@@ -45,7 +45,13 @@ python test_backward.py softmax loss embedding  # result-8 (with first_differenc
 python test_backward.py adamw                # result-9
 python full_step.py --steps=10               # result-10, then: python full_step.py --steps=10 --pytorch
 python test_backward.py zero_sign            # result-11 (an exact zero sum is +0)
+python full_step.py --steps=10 --start=ckpt-00000.pt  # result-12: from the release's recorded start
 ```
+
+To compare runs between machines, start them from the same weights: `ovl.fresh()` gives different
+starting weights on Windows and some other CPUs (#438). `--start=ckpt-00000.pt` uses the release's
+recorded start, chain entry 0 ([download](https://huggingface.co/datasets/AOSSIE/openverifiable-enwiki-20260901-20260918-r1-evidence/resolve/main/release/simple-run/ckpt-00000.pt), 99 MB); the script prints
+whether the start is entry 0.
 
 `first_difference.py`, `full_step.py` and `speed.py` find the checkout this folder is in; pass another
 OpenVerifiableLLM path as an argument to use that one.

@@ -7,9 +7,16 @@ cross-entropy loss, backward, then AdamW at the learning rate ovl.learning_rate 
 step. The batches are random token ids (seeded), so the prepared data isn't needed; the mask
 drops about 10% of the target tokens, as the conversation data's mask does, so the masked mean is tested.
 
-Run: python full_step.py [--steps=N] [--pytorch] [path to OpenVerifiableLLM]
+Run: python full_step.py [--steps=N] [--pytorch] [--start=ckpt-00000.pt] [path to OpenVerifiableLLM]
 
 By default every operation, the loss and AdamW are the exact versions from exact_ops.py.
+--start=FILE starts from the weights in FILE (a release checkpoint such as ckpt-00000.pt, or a state
+dict) instead of ovl.fresh(). ovl.fresh() regenerates the starting weights from the seed, and on
+Windows and some other CPUs it gives different weights (#438), so runs on those machines can't be
+compared with others. The release's ckpt-00000.pt holds the recorded starting weights, chain entry 0:
+https://huggingface.co/datasets/AOSSIE/openverifiable-enwiki-20260901-20260918-r1-evidence/resolve/main/release/simple-run/ckpt-00000.pt
+The script prints the start's model_digest; the release's entry 0 is ENTRY_0 below.
+
 --pytorch runs the project's own code instead (torch operations and torch.optim.AdamW), for
 comparison.
 """
@@ -46,6 +53,8 @@ import exact_ops  # noqa: E402
 import ovl  # noqa: E402
 
 BATCH, CONTEXT = 2, ovl.RECIPE["context"]
+START = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--start=")), None)
+ENTRY_0 = "2b167bcb407f94ac3f1dead8f316ea180823a1cb40489b8a1ff974bf2bcd959d"  # the release's chain entry 0
 
 
 def batches():
@@ -87,6 +96,13 @@ def run(device, start):
 def main():
     ovl.deterministic()
     start, _ = ovl.fresh()
+    if START:
+        ck = torch.load(START, map_location="cpu", weights_only=True)
+        start.load_state_dict(ck["model"] if isinstance(ck, dict) and "model" in ck else ck)
+        start.lm_head.weight = start.transformer["wte"].weight
+    digest = ovl.model_digest(start.state_dict())
+    print(f"Start: {START or 'ovl.fresh()'}, model_digest {digest[:16]}"
+          f"{' (the release chain entry 0)' if digest == ENTRY_0 else ' (NOT the release chain entry 0)'}")
     print(f"PyTorch {torch.__version__}; GPU {torch.cuda.get_device_name()}; CPU threads {torch.get_num_threads()}")
     print(f"{'PyTorch operations and torch AdamW' if PYTORCH else 'Exact operations and ExactAdamW'}; "
           f"{STEPS} steps of batch {BATCH} x {CONTEXT} tokens\n", flush=True)
