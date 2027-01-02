@@ -15,7 +15,7 @@ residual stream, bfloat16 for Linear, attention matmuls and GELU, float32 for so
 
 - PyTorch 2.14.0+cu132 (`pip install "torch==2.14.0+cu132" --index-url https://download.pytorch.org/whl/cu132`), numpy, Python 3.12
 - CPU: AMD Ryzen 5 7235HS (4 threads used); GPU: NVIDIA GeForce RTX 3050 6GB Laptop GPU, driver 620.85.02; Linux
-- OpenVerifiableLLM at commit `a60674b` for `result-1` to `result-4`; the same `simple/` code for `result-5` to `result-12`
+- OpenVerifiableLLM at commit `a60674b` for `result-1` to `result-4`; the same `simple/` code for `result-5` to `result-13`
 
 ## Files
 
@@ -52,6 +52,10 @@ To compare runs between machines, start them from the same weights: `ovl.fresh()
 starting weights on Windows and some other CPUs (#438). `--start=ckpt-00000.pt` uses the release's
 recorded start, chain entry 0 ([download](https://huggingface.co/datasets/AOSSIE/openverifiable-enwiki-20260901-20260918-r1-evidence/resolve/main/release/simple-run/ckpt-00000.pt), 99 MB); the script prints
 whether the start is entry 0.
+
+From that start, other machines give the same bytes as the RTX 3050 of `result-12`: an Apple M5
+CPU (reported on #534 by @darshith2527-sketch) and an RTX 4070 Laptop GPU and its CPU
+(`result-13`, run by @DrishaantSarkar).
 
 `first_difference.py`, `full_step.py` and `speed.py` find the checkout this folder is in; pass another
 OpenVerifiableLLM path as an argument to use that one.

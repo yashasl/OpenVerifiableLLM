@@ -1,0 +1,32 @@
+result-13: 10 exact steps on an RTX 4070 Laptop GPU and its CPU, from the release's ckpt-00000.pt,
+compared with the RTX 3050 run of result-12
+
+Run by @DrishaantSarkar, reported on #534 (comment 8300997254), 2027-01-02:
+  Windows 11, Docker via WSL2; NVIDIA GeForce RTX 4070 Laptop GPU (8 GB, Ada), driver 621.47
+  PyTorch 2.14.0+cu132, CUDA 13.2, Python 3.12, CPU threads 4
+  full_step.py --start=ckpt-00000.pt and exact_ops.py at dd29a70, unchanged
+  Start: model_digest 2b167bcb407f94ac (the release chain entry 0)
+  Exact operations and ExactAdamW; 10 steps of batch 2 x 512 tokens
+  CPU: 10 steps in 61.4 s; GPU: 10 steps in 22.6 s
+  Step 1 gradients equal: 76 of 76 tensors
+  Rounding checks: 4,480,476,160 values, 0 not proven
+  On the RTX 4070 machine, the full state_digest is equal on CPU and GPU after all 10 steps.
+
+Comparison with result-12 (RTX 3050 Laptop GPU, Ryzen 5 7235HS CPU, Linux), made by script from
+the values in the comment. The comment gives 16-hex-digit prefixes of state_digest.
+
+  RTX 3050 columns: result-12's loss and state_digest (its CPU and GPU values are equal at every step)
+
+  step  loss 4070 CPU  loss 4070 GPU  digest 4070 CPU   digest 4070 GPU   loss 3050     digest 3050       all equal
+     1  10.460156441  10.460156441  a11cd30c7193b502  a11cd30c7193b502  10.460156441  a11cd30c7193b502  True
+     2  10.442483902  10.442483902  ff6c2de25cc05b85  ff6c2de25cc05b85  10.442483902  ff6c2de25cc05b85  True
+     3  10.479955673  10.479955673  355ab9ba0fec177b  355ab9ba0fec177b  10.479955673  355ab9ba0fec177b  True
+     4  10.450374603  10.450374603  71a8fae1f3cd0ee8  71a8fae1f3cd0ee8  10.450374603  71a8fae1f3cd0ee8  True
+     5  10.442374229  10.442374229  1a12dd7b8825d75a  1a12dd7b8825d75a  10.442374229  1a12dd7b8825d75a  True
+     6  10.466217995  10.466217995  4521faea6dfe96fe  4521faea6dfe96fe  10.466217995  4521faea6dfe96fe  True
+     7  10.441626549  10.441626549  4b3ba9ae08b23a4c  4b3ba9ae08b23a4c  10.441626549  4b3ba9ae08b23a4c  True
+     8  10.443397522  10.443397522  6cfd286f15ce2db8  6cfd286f15ce2db8  10.443397522  6cfd286f15ce2db8  True
+     9  10.462552071  10.462552071  f34ac5bd2df63323  f34ac5bd2df63323  10.462552071  f34ac5bd2df63323  True
+    10  10.472268105  10.472268105  86718d682689848b  86718d682689848b  10.472268105  86718d682689848b  True
+
+All of loss (CPU and GPU) and state_digest prefix (CPU and GPU) equal to result-12: 10 of 10 steps
