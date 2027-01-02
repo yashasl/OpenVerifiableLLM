@@ -1,0 +1,42 @@
+result-14: full 64-character state_digest after each of the 10 exact steps, and the exact batches
+Run: python full_step.py --steps=10 --start=ckpt-00000.pt --save-batches=batches-10-steps.bin
+Machine: RTX 3050 6GB Laptop GPU and Ryzen 5 7235HS CPU (4 threads), Linux
+batches-10-steps.bin: token ids int32 (10, 2, 513) then mask uint8 (10, 2, 512), little-endian raw bytes
+Check: the first 2 steps rerun with --batches (loading the file) give the same full digests
+
+Start: release/ckpt-00000.pt, model_digest 2b167bcb407f94ac (the release chain entry 0)
+PyTorch 2.14.0+cu132; GPU NVIDIA GeForce RTX 3050 6GB Laptop GPU; CPU threads 4
+Exact operations and ExactAdamW; 10 steps of batch 2 x 512 tokens
+Batches: seeded random (seed 0), SHA-256 598068176402610859e1900886bebece93af50b8dd20612e536c8c9799f7e1ad (saved to batches-10-steps.bin)
+
+  CPU: 10 steps in 106.9 s
+  GPU: 10 steps in 159.9 s
+
+Step 1 gradients equal: 76 of 76 tensors
+
+  step      loss CPU      loss GPU  loss equal  state_digest CPU    state_digest GPU    equal
+     1  10.460156441  10.460156441  True        a11cd30c7193b502    a11cd30c7193b502    True
+     2  10.442483902  10.442483902  True        ff6c2de25cc05b85    ff6c2de25cc05b85    True
+     3  10.479955673  10.479955673  True        355ab9ba0fec177b    355ab9ba0fec177b    True
+     4  10.450374603  10.450374603  True        71a8fae1f3cd0ee8    71a8fae1f3cd0ee8    True
+     5  10.442374229  10.442374229  True        1a12dd7b8825d75a    1a12dd7b8825d75a    True
+     6  10.466217995  10.466217995  True        4521faea6dfe96fe    4521faea6dfe96fe    True
+     7  10.441626549  10.441626549  True        4b3ba9ae08b23a4c    4b3ba9ae08b23a4c    True
+     8  10.443397522  10.443397522  True        6cfd286f15ce2db8    6cfd286f15ce2db8    True
+     9  10.462552071  10.462552071  True        f34ac5bd2df63323    f34ac5bd2df63323    True
+    10  10.472268105  10.472268105  True        86718d682689848b    86718d682689848b    True
+
+state_digest equal after 10 of 10 steps
+Rounding checks: 4,480,476,160 values, 0 not proven
+
+Full state_digest after each step:
+     1  CPU a11cd30c7193b5026b1279fb4397e3abacf049fb7a704d785728fe59f2d38331  (GPU equal)
+     2  CPU ff6c2de25cc05b854e2618707d6c1838d59d89b01666daf5e90fbb73d86b1a06  (GPU equal)
+     3  CPU 355ab9ba0fec177bd8bf21ce14685a8a248dca61d4a4face4fcc5dd31a35a762  (GPU equal)
+     4  CPU 71a8fae1f3cd0ee83c7204a7c19d73346dc99665034cd2ecf8f8557cfad66aba  (GPU equal)
+     5  CPU 1a12dd7b8825d75a8e0720339163c68d4bb0e765ffce09a15935d5465657c16d  (GPU equal)
+     6  CPU 4521faea6dfe96fe7bdaa2ff11e51592699973037f25756525e8f8d65483d010  (GPU equal)
+     7  CPU 4b3ba9ae08b23a4c649e3640ca9483a81c9526793c33ef6c79c99ca6c9ea6c31  (GPU equal)
+     8  CPU 6cfd286f15ce2db8427103c135e40af78b777279afafa3f47e1ff635e082870a  (GPU equal)
+     9  CPU f34ac5bd2df63323f44e461da38c54c56aa8261d8a499c6875a77839b8e925e2  (GPU equal)
+    10  CPU 86718d682689848b14e9510f722c284e47fbf843e2b3018dfc1744ca3d8f47a1  (GPU equal)

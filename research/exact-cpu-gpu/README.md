@@ -15,7 +15,7 @@ residual stream, bfloat16 for Linear, attention matmuls and GELU, float32 for so
 
 - PyTorch 2.14.0+cu132 (`pip install "torch==2.14.0+cu132" --index-url https://download.pytorch.org/whl/cu132`), numpy, Python 3.12
 - CPU: AMD Ryzen 5 7235HS (4 threads used); GPU: NVIDIA GeForce RTX 3050 6GB Laptop GPU, driver 620.85.02; Linux
-- OpenVerifiableLLM at commit `a60674b` for `result-1` to `result-4`; the same `simple/` code for `result-5` to `result-13`
+- OpenVerifiableLLM at commit `a60674b` for `result-1` to `result-4`; the same `simple/` code for `result-5` to `result-14`
 
 ## Files
 
@@ -46,6 +46,7 @@ python test_backward.py adamw                # result-9
 python full_step.py --steps=10               # result-10, then: python full_step.py --steps=10 --pytorch
 python test_backward.py zero_sign            # result-11 (an exact zero sum is +0)
 python full_step.py --steps=10 --start=ckpt-00000.pt  # result-12: from the release's recorded start
+python full_step.py --steps=10 --start=ckpt-00000.pt --save-batches=batches-10-steps.bin  # result-14: full digests
 ```
 
 To compare runs between machines, start them from the same weights: `ovl.fresh()` gives different
@@ -56,6 +57,11 @@ whether the start is entry 0.
 From that start, other machines give the same bytes as the RTX 3050 of `result-12`: an Apple M5
 CPU (reported on #534 by @darshith2527-sketch) and an RTX 4070 Laptop GPU and its CPU
 (`result-13`, run by @DrishaantSarkar).
+
+`full_step.py` prints the full 64-character `state_digest` after each step. `batches-10-steps.bin`
+holds the exact input of those 10 steps (token ids and loss mask; the format is in the script's
+docstring): run with `--batches=batches-10-steps.bin` to use exactly the same input on another machine
+(`result-14`).
 
 `first_difference.py`, `full_step.py` and `speed.py` find the checkout this folder is in; pass another
 OpenVerifiableLLM path as an argument to use that one.

@@ -7,7 +7,8 @@ cross-entropy loss, backward, then AdamW at the learning rate ovl.learning_rate 
 step. The batches are random token ids (seeded), so the prepared data isn't needed; the mask
 drops about 10% of the target tokens, as the conversation data's mask does, so the masked mean is tested.
 
-Run: python full_step.py [--steps=N] [--pytorch] [--start=ckpt-00000.pt] [path to OpenVerifiableLLM]
+Run: python full_step.py [--steps=N] [--pytorch] [--start=ckpt-00000.pt] [--save-batches=FILE | --batches=FILE]
+     [path to OpenVerifiableLLM]
 
 By default every operation, the loss and AdamW are the exact versions from exact_ops.py.
 --start=FILE starts from the weights in FILE (a release checkpoint such as ckpt-00000.pt, or a state
@@ -19,8 +20,15 @@ The script prints the start's model_digest; the release's entry 0 is ENTRY_0 bel
 
 --pytorch runs the project's own code instead (torch operations and torch.optim.AdamW), for
 comparison.
+
+--save-batches=FILE writes the exact batches used (the input token ids and the loss mask) to FILE and
+prints its SHA-256; --batches=FILE runs on the batches in such a file instead of generating them, so
+another machine can use exactly the same input. The format is raw little-endian bytes: the token ids
+as int32 of shape (steps, batch, context + 1), then the mask as uint8 of shape (steps, batch, context).
+The script prints the full 64-character state_digest after each step.
 """
 import copy
+import hashlib
 import os
 import sys
 import time
@@ -55,13 +63,45 @@ import ovl  # noqa: E402
 BATCH, CONTEXT = 2, ovl.RECIPE["context"]
 START = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--start=")), None)
 ENTRY_0 = "2b167bcb407f94ac3f1dead8f316ea180823a1cb40489b8a1ff974bf2bcd959d"  # the release's chain entry 0
+BATCHES = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--batches=")), None)
+SAVE_BATCHES = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--save-batches=")), None)
+
+
+def generated_batches():
+    """The seeded random batches: token ids (STEPS, BATCH, CONTEXT + 1) and the mask (STEPS, BATCH, CONTEXT)."""
+    gen = torch.Generator().manual_seed(0)
+    tokens, masks = [], []
+    for _ in range(STEPS):
+        tokens.append(torch.randint(ovl.OFFSET, ovl.RECIPE["model"]["vocab_size"], (BATCH, CONTEXT + 1), generator=gen))
+        masks.append(torch.rand(BATCH, CONTEXT, generator=gen) >= 0.1)
+    return torch.stack(tokens), torch.stack(masks)
+
+
+def batches_to_bytes(tokens, masks):
+    return tokens.to(torch.int32).numpy().astype("<i4").tobytes() + masks.to(torch.uint8).numpy().tobytes()
+
+
+def batches_from_bytes(data):
+    import numpy as np
+    n_tok = STEPS * BATCH * (CONTEXT + 1)
+    if len(data) != n_tok * 4 + STEPS * BATCH * CONTEXT:
+        sys.exit(f"{BATCHES}: wrong size for {STEPS} steps of batch {BATCH} x {CONTEXT}; pass the same --steps")
+    tokens = torch.from_numpy(np.frombuffer(data[:n_tok * 4], dtype="<i4").astype(np.int64))
+    masks = torch.from_numpy(np.frombuffer(data[n_tok * 4:], dtype=np.uint8).copy()).bool()
+    return tokens.view(STEPS, BATCH, CONTEXT + 1), masks.view(STEPS, BATCH, CONTEXT)
+
+
+def load_batches():
+    if BATCHES:
+        data = Path(BATCHES).read_bytes()
+        tokens, masks = batches_from_bytes(data)
+        return tokens, masks, f"from {BATCHES}", data
+    tokens, masks = generated_batches()
+    return tokens, masks, "seeded random (seed 0)", batches_to_bytes(tokens, masks)
 
 
 def batches():
-    gen = torch.Generator().manual_seed(0)
-    for _ in range(STEPS):
-        tokens = torch.randint(ovl.OFFSET, ovl.RECIPE["model"]["vocab_size"], (BATCH, CONTEXT + 1), generator=gen)
-        mask = torch.rand(BATCH, CONTEXT, generator=gen) >= 0.1
+    for tokens, mask in zip(BATCH_TOKENS, BATCH_MASKS):
         yield tokens[:, :-1], tokens[:, 1:], mask
 
 
@@ -94,7 +134,11 @@ def run(device, start):
 
 
 def main():
+    global BATCH_TOKENS, BATCH_MASKS
     ovl.deterministic()
+    BATCH_TOKENS, BATCH_MASKS, source, data = load_batches()
+    if SAVE_BATCHES:
+        Path(SAVE_BATCHES).write_bytes(data)
     start, _ = ovl.fresh()
     if START:
         ck = torch.load(START, map_location="cpu", weights_only=True)
@@ -105,7 +149,9 @@ def main():
           f"{' (the release chain entry 0)' if digest == ENTRY_0 else ' (NOT the release chain entry 0)'}")
     print(f"PyTorch {torch.__version__}; GPU {torch.cuda.get_device_name()}; CPU threads {torch.get_num_threads()}")
     print(f"{'PyTorch operations and torch AdamW' if PYTORCH else 'Exact operations and ExactAdamW'}; "
-          f"{STEPS} steps of batch {BATCH} x {CONTEXT} tokens\n", flush=True)
+          f"{STEPS} steps of batch {BATCH} x {CONTEXT} tokens")
+    print(f"Batches: {source}, SHA-256 {hashlib.sha256(data).hexdigest()}"
+          f"{f' (saved to {SAVE_BATCHES})' if SAVE_BATCHES else ''}\n", flush=True)
     runs = {}
     for label, device in (("CPU", "cpu"), ("GPU", "cuda")):
         t = time.perf_counter()
@@ -121,6 +167,9 @@ def main():
     print(f"\nstate_digest equal after {same} of {STEPS} steps")
     if not PYTORCH:
         print(f"Rounding checks: {exact_ops.STATS['checked']:,} values, {exact_ops.STATS['uncertain']:,} not proven")
+    print("\nFull state_digest after each step:")
+    for i, (c, g) in enumerate(zip(cpu, gpu), 1):
+        print(f"  {i:>4}  CPU {c[2]}" + ("  (GPU equal)" if c[2] == g[2] else f"\n        GPU {g[2]}"))
 
 
 if __name__ == "__main__":
