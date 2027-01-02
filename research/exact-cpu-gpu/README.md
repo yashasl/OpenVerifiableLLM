@@ -15,7 +15,7 @@ residual stream, bfloat16 for Linear, attention matmuls and GELU, float32 for so
 
 - PyTorch 2.14.0+cu132 (`pip install "torch==2.14.0+cu132" --index-url https://download.pytorch.org/whl/cu132`), numpy, Python 3.12
 - CPU: AMD Ryzen 5 7235HS (4 threads used); GPU: NVIDIA GeForce RTX 3050 6GB Laptop GPU, driver 620.85.02; Linux
-- OpenVerifiableLLM at commit `a60674b` for `result-1` to `result-4`; the same `simple/` code for `result-5` to `result-14`
+- OpenVerifiableLLM at commit `a60674b` for `result-1` to `result-4`; the same `simple/` code for `result-5` to `result-15`
 
 ## Files
 
@@ -62,6 +62,20 @@ CPU (reported on #534 by @darshith2527-sketch) and an RTX 4070 Laptop GPU and it
 holds the exact input of those 10 steps (token ids and loss mask; the format is in the script's
 docstring): run with `--batches=batches-10-steps.bin` to use exactly the same input on another machine
 (`result-14`).
+
+`--restart=K` checks a save and restart (`result-15`): after the uninterrupted CPU and GPU runs, it saves
+each one's state after step K to a file (control, model and opt, as the project's checkpoints hold them),
+loads the CPU's file on the GPU and the GPU's on the CPU, runs the remaining steps and compares the
+weights, the optimizer state and the control (next step and input position) separately, and the
+`state_digest` after every step. `--resume=FILE` runs the remaining steps from a state file made on
+another machine, on this machine's CPU and GPU, to compare with that machine's uninterrupted run:
+
+```
+python full_step.py --steps=10 --restart=5 --start=ckpt-00000.pt --batches=batches-10-steps.bin  # result-15
+python full_step.py --steps=10 --resume=restart-state-5.pt --start=ckpt-00000.pt --batches=batches-10-steps.bin
+```
+
+The state files are about 333 MB, so they aren't in this folder; `result-15` gives their SHA-256.
 
 `first_difference.py`, `full_step.py` and `speed.py` find the checkout this folder is in; pass another
 OpenVerifiableLLM path as an argument to use that one.

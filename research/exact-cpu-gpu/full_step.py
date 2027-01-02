@@ -26,9 +26,18 @@ prints its SHA-256; --batches=FILE runs on the batches in such a file instead of
 another machine can use exactly the same input. The format is raw little-endian bytes: the token ids
 as int32 of shape (steps, batch, context + 1), then the mask as uint8 of shape (steps, batch, context).
 The script prints the full 64-character state_digest after each step.
+
+--restart=K checks a save and restart: after the uninterrupted runs, it saves the CPU run's state after
+step K to a file (as the project's checkpoints do: control, model and opt), loads that file into a fresh
+model on the GPU and runs the remaining steps; then the same from the GPU's state to the CPU. It compares
+the weights, the optimizer state and the control (the next step and input position) separately, and the
+state_digest after every step, with the uninterrupted runs. --state-out=FILE sets the saved file's name.
+--resume=FILE runs the remaining steps from such a file (made on another machine) on the CPU and the GPU
+and prints the same digests, to compare with that machine's uninterrupted run.
 """
 import copy
 import hashlib
+import json
 import os
 import sys
 import time
@@ -65,6 +74,9 @@ START = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--start=")),
 ENTRY_0 = "2b167bcb407f94ac3f1dead8f316ea180823a1cb40489b8a1ff974bf2bcd959d"  # the release's chain entry 0
 BATCHES = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--batches=")), None)
 SAVE_BATCHES = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--save-batches=")), None)
+RESTART = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--restart=")), None)
+STATE_OUT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--state-out=")), None)
+RESUME = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--resume=")), None)
 
 
 def generated_batches():
@@ -105,15 +117,51 @@ def batches():
         yield tokens[:, :-1], tokens[:, 1:], mask
 
 
-def run(device, start):
+def control(step, batches_sha256):
+    """Where training is after `step` steps: the next step's index and input position, and which
+    batches it reads (as the control in the project's checkpoints)."""
+    return {"phase": "wikipedia", "global_step": step, "next_batch": step, "batches": batches_sha256}
+
+
+def snapshot(model, opt, ctl):
+    """The state to restart from, on the CPU: {control, model, opt}, as ovl's checkpoints hold it."""
+    opt_sd = opt.state_dict()
+    opt_sd = {"state": {i: {k: v.detach().cpu().clone() for k, v in st.items()} for i, st in opt_sd["state"].items()},
+              "param_groups": copy.deepcopy(opt_sd["param_groups"])}
+    return {"control": dict(ctl), "model": {k: v.detach().cpu().clone() for k, v in model.state_dict().items()},
+            "opt": opt_sd}
+
+
+def parts_digests(model, opt, ctl):
+    """Separate digests of the weights, the optimizer state and the control."""
+    opt_tensors = []
+    for i, p in enumerate(model.parameters()):
+        for k, v in sorted(opt.state.get(p, {}).items()):
+            opt_tensors.append((f"opt.{i}.{k}", v if torch.is_tensor(v) else torch.tensor(v)))
+    return {"model": ovl.model_digest(model.state_dict()), "opt": ovl._digest(opt_tensors),
+            "control": hashlib.sha256(json.dumps(ctl, sort_keys=True).encode()).hexdigest()}
+
+
+def run(device, start, state=None, save_at=None, batches_sha256=None):
+    """Train on `device` from `start` (or from a saved `state`, continuing at its next step) to STEPS.
+    Returns the per-step record, the snapshot after step `save_at` (or None) and the final parts."""
     model = copy.deepcopy(start).to(device)
     model.lm_head.weight = model.transformer["wte"].weight  # keep the tied embedding tied
     opt = ovl.optimizer(model)
     if not PYTORCH:
         exact_ops.use_exact_forward(model)
         opt = exact_ops.ExactAdamW.like(opt)
-    record = []
+    first = 0
+    if state is not None:
+        model.load_state_dict(state["model"])
+        model.lm_head.weight = model.transformer["wte"].weight
+        opt.load_state_dict(state["opt"])
+        first = state["control"]["next_batch"]
+        batches_sha256 = state["control"]["batches"]  # the control carries on from the saved one
+    record, saved = [], None
     for i, (x, y, m) in enumerate(batches()):
+        if i < first:
+            continue
         for g in opt.param_groups:
             g["lr"] = ovl.learning_rate({"phase": "wikipedia", "global_step": i})
         x, y, m = x.to(device), y.to(device), m.to(device)
@@ -130,7 +178,9 @@ def run(device, start):
         opt.step()
         opt.zero_grad(set_to_none=True)
         record.append((loss.item(), loss.detach().cpu(), ovl.state_digest(model, opt), grads))
-    return record
+        if save_at == i + 1:
+            saved = snapshot(model, opt, control(i + 1, batches_sha256))
+    return record, saved, parts_digests(model, opt, control(STEPS, batches_sha256))
 
 
 def main():
@@ -152,10 +202,14 @@ def main():
           f"{STEPS} steps of batch {BATCH} x {CONTEXT} tokens")
     print(f"Batches: {source}, SHA-256 {hashlib.sha256(data).hexdigest()}"
           f"{f' (saved to {SAVE_BATCHES})' if SAVE_BATCHES else ''}\n", flush=True)
-    runs = {}
+    sha = hashlib.sha256(data).hexdigest()
+    if RESUME:
+        resume(start, sha)
+        return
+    runs, saved, parts = {}, {}, {}
     for label, device in (("CPU", "cpu"), ("GPU", "cuda")):
         t = time.perf_counter()
-        runs[label] = run(device, start)
+        runs[label], saved[label], parts[label] = run(device, start, save_at=RESTART, batches_sha256=sha)
         print(f"  {label}: {STEPS} steps in {time.perf_counter() - t:.1f} s", flush=True)
     cpu, gpu = runs["CPU"], runs["GPU"]
     g0c, g0g = cpu[0][3], gpu[0][3]
@@ -170,7 +224,69 @@ def main():
     print("\nFull state_digest after each step:")
     for i, (c, g) in enumerate(zip(cpu, gpu), 1):
         print(f"  {i:>4}  CPU {c[2]}" + ("  (GPU equal)" if c[2] == g[2] else f"\n        GPU {g[2]}"))
+    if RESTART:
+        restart_check(start, cpu, gpu, saved, parts)
 
+
+def restart_check(start, cpu, gpu, saved, parts):
+    """Save each device's state after step RESTART to a file, load it into a fresh model on the other
+    device, run the remaining steps and compare with the uninterrupted runs."""
+    k = RESTART
+    out = Path(STATE_OUT or f"restart-state-{k}.pt")
+    other = out.with_name(out.stem + "-from-gpu" + out.suffix)
+    torch.save(saved["CPU"], out)
+    torch.save(saved["GPU"], other)
+    print(f"\nRestart after step {k}: the CPU's state saved to {out} (SHA-256 "
+          f"{hashlib.sha256(out.read_bytes()).hexdigest()}), the GPU's to {other}")
+    for label in ("CPU", "GPU"):
+        st = saved[label]
+        print(f"  state after step {k} from the {label}: control {json.dumps(st['control'], sort_keys=True)}")
+    resumed = {}
+    for label, device, path in (("CPU -> GPU", "cuda", out), ("GPU -> CPU", "cpu", other)):
+        state = torch.load(path, map_location="cpu", weights_only=True)  # from the file, into a fresh model
+        t = time.perf_counter()
+        resumed[label] = run(device, start, state=state)
+        print(f"  resumed {label}: steps {k + 1} to {STEPS} in {time.perf_counter() - t:.1f} s", flush=True)
+    print(f"\n  {'step':>4}  {'uninterrupted (CPU = GPU)':66}  {'resumed CPU -> GPU':7}  {'resumed GPU -> CPU':7}")
+    all_same = True
+    for n, i in enumerate(range(k + 1, STEPS + 1)):
+        want = cpu[i - 1][2]
+        a, b = resumed["CPU -> GPU"][0][n][2], resumed["GPU -> CPU"][0][n][2]
+        all_same &= want == gpu[i - 1][2] == a == b
+        print(f"  {i:>4}  {want:66}  {str(a == want):18}  {str(b == want):18}")
+    print(f"\n  After step {STEPS}, digests of each part:")
+    print(f"  {'part':8}  {'uninterrupted CPU':18}  {'uninterrupted GPU':18}  {'resumed CPU -> GPU':18}  {'resumed GPU -> CPU':18}  equal")
+    finals = [parts["CPU"], parts["GPU"], resumed["CPU -> GPU"][2], resumed["GPU -> CPU"][2]]
+    for part in ("model", "opt", "control"):
+        vals = [f[part] for f in finals]
+        all_same &= len(set(vals)) == 1
+        print(f"  {part:8}  " + "  ".join(f"{v[:16]:18}" for v in vals) + f"  {len(set(vals)) == 1}")
+    print(f"\nRestart check: {'every step and part equal' if all_same else 'DIFFERENT'}")
+
+
+def resume(start, sha):
+    """Run the remaining steps from a state file made elsewhere (--resume), on the CPU and the GPU."""
+    state = torch.load(RESUME, map_location="cpu", weights_only=True)
+    if state["control"]["batches"] != sha:
+        sys.exit(f"{RESUME} was made with other batches; pass the same --batches file")
+    k = state["control"]["next_batch"]
+    print(f"Resume: {RESUME} (SHA-256 {hashlib.sha256(Path(RESUME).read_bytes()).hexdigest()}), "
+          f"control {json.dumps(state['control'], sort_keys=True)}\n")
+    res = {}
+    for label, device in (("CPU", "cpu"), ("GPU", "cuda")):
+        t = time.perf_counter()
+        res[label] = run(device, start, state=state)
+        print(f"  {label}: steps {k + 1} to {STEPS} in {time.perf_counter() - t:.1f} s", flush=True)
+    print("\nFull state_digest after each step:")
+    for n, i in enumerate(range(k + 1, STEPS + 1)):
+        c, g = res["CPU"][0][n], res["GPU"][0][n]
+        print(f"  {i:>4}  loss {c[0]:.9f}  CPU {c[2]}" + ("  (GPU equal)" if c[2] == g[2] else f"\n        GPU {g[2]}"))
+    print(f"\nAfter step {STEPS}:")
+    for part in ("model", "opt", "control"):
+        c, g = res["CPU"][2][part], res["GPU"][2][part]
+        print(f"  {part:8} CPU {c}" + ("  (GPU equal)" if c == g else f"\n           GPU {g}"))
+    if not PYTORCH:
+        print(f"Rounding checks: {exact_ops.STATS['checked']:,} values, {exact_ops.STATS['uncertain']:,} not proven")
 
 if __name__ == "__main__":
     main()
